@@ -1,0 +1,20 @@
+{% extends 'kiosk_layout.html' %}
+{% block content %}
+<div class="scan-hero" style="padding-top:0">
+    <div class="scan-card card">
+        <div class="card-header">
+            <span class="flex-center"><span class="dot" style="background:var(--green);box-shadow:0 0 10px var(--green)"></span> Face Attendance Scanner</span>
+            <button class="btn btn-outline" onclick="enableSoundNow()"><i class="bi bi-volume-up-fill"></i> Enable Sound</button>
+        </div>
+        <div class="camera-frame"><img id="kiosk-feed" src="/video_feed?cam={{ settings.camera_source }}" alt="Kiosk Camera"></div>
+        <div style="padding:1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:var(--bg-card-alt);border-top:1px solid var(--border)">
+            <div>
+                <div class="fw-800"><i class="bi bi-broadcast-pin"></i> Waiting for face...</div>
+                <div class="text-muted mt-1">Registered employees hear: “Good morning/afternoon/evening/night, First Name”. Unknown faces hear: “Unable to recognise”.</div>
+            </div>
+            <span class="badge blue">Camera {{ settings.camera_source }}</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>startRecognitionEvents();</script>{% endblock %}

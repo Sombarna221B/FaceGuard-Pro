@@ -1,0 +1,37 @@
+{% extends 'layout.html' %}
+{% block page_title %}Register Employee{% endblock %}
+{% block page_subtitle %}Create a secure face profile for attendance verification.{% endblock %}
+{% block content %}
+<div class="grid-2" style="grid-template-columns:.9fr 1.1fr;">
+    <div class="card">
+        <div class="card-header"><span class="flex-center"><span class="dot" style="background:var(--accent)"></span> Employee Details</span></div>
+        <div class="card-body">
+            <div id="alert-box" class="d-none"></div>
+            <div class="form-group"><label class="form-label">Employee ID</label><input id="emp_id" class="form-control" placeholder="EMP-2004"></div>
+            <div class="form-group"><label class="form-label">Full Name</label><input id="name" class="form-control" placeholder="Sombarna Basu"></div>
+            <div class="form-group"><label class="form-label">Department</label><input id="department" class="form-control" placeholder="IT / HR / Operations"></div>
+            <div class="form-group"><label class="form-label">Camera Source</label><select class="form-control" id="reg-cam-select" onchange="switchRegCamera(this.value)"><option>Detecting cameras...</option></select><div class="text-muted mt-1">Use built-in camera or an external USB webcam.</div></div>
+            <button class="btn btn-primary" id="snap-btn" style="width:100%" disabled onclick="captureAndRegister()"><i class="bi bi-camera-fill"></i> Capture & Register</button>
+            <div id="spinner" class="text-muted d-none mt-2" style="text-align:center"><i class="bi bi-cpu"></i> Processing face encoding...</div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><span class="flex-center"><span class="dot" style="background:var(--green)"></span> Live Viewfinder</span></div>
+        <div class="card-body">
+            <div class="viewfinder"><video id="webcam" autoplay playsinline muted></video><canvas id="canvas" class="d-none"></canvas></div>
+            <div class="status-banner mt-2"><i class="bi bi-lightbulb-fill" style="color:var(--amber)"></i> Keep the face centered, well-lit and clearly visible.</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const video=document.getElementById('webcam'),canvas=document.getElementById('canvas'),snapBtn=document.getElementById('snap-btn'),spinner=document.getElementById('spinner');let currentStream=null;
+function showAlert(type,html){const box=document.getElementById('alert-box');box.className=`alert alert-${type}`;box.innerHTML=html;}
+async function startCamera(deviceId){if(currentStream){currentStream.getTracks().forEach(t=>t.stop())}try{const stream=await navigator.mediaDevices.getUserMedia({video:deviceId?{deviceId:{exact:deviceId},width:{ideal:1280},height:{ideal:720}}:{width:{ideal:1280},height:{ideal:720}},audio:false});currentStream=stream;video.srcObject=stream;snapBtn.disabled=false;showAlert('info','<i class="bi bi-camera-video-fill"></i> Camera ready.');}catch(err){showAlert('error','<i class="bi bi-x-circle-fill"></i> Camera error: '+err.message)}}
+async function loadRegCameras(){try{await navigator.mediaDevices.getUserMedia({video:true});const devices=await navigator.mediaDevices.enumerateDevices();const cams=devices.filter(d=>d.kind==='videoinput');const sel=document.getElementById('reg-cam-select');sel.innerHTML=cams.map((c,i)=>`<option value="${c.deviceId}">${c.label||`Camera ${i}`}${i===0?' (Built-in)':' (External)'}</option>`).join('');if(cams.length>0)startCamera(cams[0].deviceId);}catch(err){showAlert('error','<i class="bi bi-x-circle-fill"></i> Camera permission denied.')}}
+function switchRegCamera(deviceId){if(deviceId)startCamera(deviceId)}
+async function captureAndRegister(){const empId=document.getElementById('emp_id').value.trim();const name=document.getElementById('name').value.trim();const department=document.getElementById('department').value.trim()||'General';if(!empId||!name){showAlert('warning','<i class="bi bi-exclamation-triangle-fill"></i> Employee ID and name are required.');return;}canvas.width=video.videoWidth||640;canvas.height=video.videoHeight||480;canvas.getContext('2d').drawImage(video,0,0);const image=canvas.toDataURL('image/jpeg',.95);snapBtn.disabled=true;spinner.classList.remove('d-none');showAlert('info','<i class="bi bi-cpu"></i> Encoding face data...');try{const res=await fetch('/register_employee',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({emp_id:empId,name,department,image})});const data=await res.json();if(data.status==='success'){showAlert('success','<i class="bi bi-check-circle-fill"></i> '+data.message);document.getElementById('emp_id').value='';document.getElementById('name').value='';document.getElementById('department').value='';}else{showAlert('error','<i class="bi bi-x-circle-fill"></i> '+data.message)}}catch(err){showAlert('error','<i class="bi bi-wifi-off"></i> Server unreachable.')}finally{snapBtn.disabled=false;spinner.classList.add('d-none')}}
+if(navigator.mediaDevices){navigator.mediaDevices.addEventListener('devicechange',loadRegCameras);loadRegCameras();}else{showAlert('error','Camera API not supported in this browser.')}
+</script>
+{% endblock %}

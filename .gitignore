@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Local runtime data
+instance/database.db
+data/employee_images/*
+!data/employee_images/.gitkeep
+
+# OS / editor
+.DS_Store
+.vscode/

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceGuard Pro — Admin Attendance System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <a class="brand" href="/">
+            <div class="brand-icon"><i class="bi bi-shield-lock-fill"></i></div>
+            <div><div class="brand-title">FaceGuard Pro</div><div class="brand-sub">Admin Control</div></div>
+        </a>
+        <div class="nav-section">Admin</div>
+        <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/"><i class="bi bi-speedometer2"></i> Dashboard</a>
+        <a class="nav-link {% if request.path == '/register' %}active{% endif %}" href="/register"><i class="bi bi-person-plus-fill"></i> Register Employee</a>
+        <a class="nav-link {% if request.path == '/employees' %}active{% endif %}" href="/employees"><i class="bi bi-people-fill"></i> Employees</a>
+        <a class="nav-link {% if request.path == '/logs' %}active{% endif %}" href="/logs"><i class="bi bi-journal-text"></i> Logs & Reports</a>
+        <a class="nav-link {% if request.path == '/settings' %}active{% endif %}" href="/settings"><i class="bi bi-sliders"></i> Settings</a>
+        <a class="nav-link logout-link" href="/logout"><i class="bi bi-box-arrow-right"></i> Logout</a>
+        <div class="nav-section">Terminal</div>
+        <a class="nav-link {% if request.path == '/scan' %}active{% endif %}" href="/scan"><i class="bi bi-camera-video-fill"></i> Kiosk Scan</a>
+        <div class="sidebar-footer"><strong>Logged in:</strong> {{ session.get('admin_username', 'Admin') }}<br><strong>Employee mode:</strong> Employees only use Kiosk Scan.</div>
+    </aside>
+    <main class="main">
+        <div class="topbar">
+            <div>
+                <div class="page-title">{% block page_title %}Face Recognition Attendance{% endblock %}</div>
+                <div class="page-subtitle">{% block page_subtitle %}Professional admin dashboard with kiosk scanning{% endblock %}</div>
+            </div>
+            <div class="flex-center">
+                <span class="pill"><i class="bi bi-person-lock"></i> {{ session.get('admin_username', 'Admin') }}</span>
+                <span class="pill"><span class="dot" style="background:var(--green);box-shadow:0 0 10px var(--green)"></span> System Active</span>
+                <span class="pill mono" id="global-clock">--:--:--</span>
+            </div>
+        </div>
+        <div class="page-wrap">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}<div class="alert alert-{{ category }}">{{ message }}</div>{% endfor %}
+                {% endif %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</div>
+
+<div id="recog-toast"><div class="toast-title" id="toast-title"></div><div class="toast-sub" id="toast-sub"></div></div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

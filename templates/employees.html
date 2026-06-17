@@ -1,0 +1,32 @@
+{% extends 'layout.html' %}
+{% block page_title %}Employee Management{% endblock %}
+{% block page_subtitle %}View registered profiles and remove registrations when needed.{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-header"><span class="flex-center"><span class="dot" style="background:var(--accent)"></span> Registered Employees</span><input class="form-control" id="emp-search" oninput="filterEmployees(this.value)" placeholder="Search name, ID or department..." style="max-width:310px;padding:.5rem .75rem"></div>
+    {% if employees %}
+    <div style="overflow-x:auto"><table class="data-table" id="employees-table">
+        <thead><tr><th>Employee</th><th>Department</th><th>Registered</th><th>Last Seen</th><th>Total Logs</th><th>Action</th></tr></thead>
+        <tbody>
+        {% for emp in employees %}
+        <tr data-search="{{ emp['emp_id']|lower }} {{ emp['name']|lower }} {{ emp['department']|lower }}">
+            <td><div class="fw-800" style="color:var(--text-primary)">{{ emp['name'] }}</div><div class="mono text-muted mt-1">{{ emp['emp_id'] }}</div></td>
+            <td><span class="badge blue">{{ emp['department'] }}</span></td>
+            <td class="mono">{{ emp['registered_at'] or '-' }}</td>
+            <td class="mono">{{ emp['last_seen'] or 'Never' }}</td>
+            <td><span class="badge green">{{ emp['total_logs'] }}</span></td>
+            <td>
+                <form method="POST" action="{{ url_for('delete_employee', emp_id=emp['emp_id']) }}" onsubmit="return confirm('Remove {{ emp['emp_id'] }}? This deletes employee data, attendance logs and saved face image.');">
+                    <button class="btn btn-danger" type="submit"><i class="bi bi-trash3-fill"></i> Remove</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}
+    <div class="card-body" style="text-align:center;padding:4rem;color:var(--text-muted)"><i class="bi bi-person-plus" style="font-size:2.5rem"></i><p>No employees registered yet.</p><a href="/register" class="btn btn-primary"><i class="bi bi-person-plus-fill"></i> Register First Employee</a></div>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script>function filterEmployees(q){document.querySelectorAll('#employees-table tbody tr').forEach(r=>r.style.display=r.dataset.search.includes(q.toLowerCase())?'':'none')}</script>{% endblock %}

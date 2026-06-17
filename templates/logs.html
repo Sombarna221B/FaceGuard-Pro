@@ -1,0 +1,36 @@
+{% extends 'layout.html' %}
+{% block page_title %}Logs & Reports{% endblock %}
+{% block page_subtitle %}Search, review, export or clear attendance activity.{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <span class="flex-center"><span class="dot" style="background:var(--accent)"></span> Attendance Records <span class="badge blue" id="row-count">{{ logs|length }} entries</span></span>
+        <span class="flex-center">
+            <input type="text" id="search" class="form-control" placeholder="Search logs..." oninput="filterTable(this.value)" style="width:250px;padding:.5rem .75rem">
+            <a class="btn btn-outline" href="/export_logs"><i class="bi bi-download"></i> Export CSV</a>
+            <form method="POST" action="/clear_logs" onsubmit="return confirm('Clear all attendance logs? Employee registrations will remain.');"><button class="btn btn-danger" type="submit"><i class="bi bi-trash3-fill"></i> Clear Logs</button></form>
+        </span>
+    </div>
+    {% if logs %}
+    <div style="overflow-x:auto"><table class="data-table" id="logs-table">
+        <thead><tr><th>#</th><th>Employee ID</th><th>Name</th><th>Department</th><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for log in logs %}
+        <tr data-search="{{ (log['emp_id'] or '-')|lower }} {{ log['name']|lower }} {{ log['department']|lower }} {{ log['status']|lower }} {{ log['date'] }}">
+            <td class="mono text-muted">#{{ log['log_id'] }}</td>
+            <td class="mono" style="color:var(--accent)">{{ log['emp_id'] or '-' }}</td>
+            <td class="fw-800" style="color:var(--text-primary)">{{ log['name'] }}</td>
+            <td><span class="badge blue">{{ log['department'] }}</span></td>
+            <td class="mono">{{ log['date'] }}</td>
+            <td class="mono">{{ log['time'] }}</td>
+            <td>{% if log['status']=='VERIFIED' %}<span class="badge green"><i class="bi bi-check-circle-fill"></i> VERIFIED</span>{% else %}<span class="badge red"><i class="bi bi-x-circle-fill"></i> {{ log['status'] }}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}
+    <div class="card-body" style="text-align:center;padding:4rem;color:var(--text-muted)"><i class="bi bi-journal-x" style="font-size:2.5rem"></i><p>No logs found.</p></div>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script>function filterTable(q){let visible=0;document.querySelectorAll('#logs-table tbody tr').forEach(r=>{const ok=r.dataset.search.includes(q.toLowerCase());r.style.display=ok?'':'none';if(ok)visible++});document.getElementById('row-count').textContent=visible+' entries'}</script>{% endblock %}

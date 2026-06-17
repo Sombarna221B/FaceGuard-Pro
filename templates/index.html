@@ -1,0 +1,70 @@
+{% extends 'layout.html' %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block page_subtitle %}Monitor attendance, kiosk activity, employees and system status.{% endblock %}
+{% block content %}
+<div class="grid-4 mb-2">
+    <div class="stat-tile"><div class="stat-icon" style="background:#0b3450;color:var(--accent)"><i class="bi bi-people-fill"></i></div><div><div class="stat-label">Employees</div><div class="stat-value" id="stat-total">{{ total }}</div></div></div>
+    <div class="stat-tile"><div class="stat-icon" style="background:#0f2d1a;color:var(--green)"><i class="bi bi-person-check-fill"></i></div><div><div class="stat-label">Present Today</div><div class="stat-value" id="stat-present">{{ present }}</div></div></div>
+    <div class="stat-tile"><div class="stat-icon" style="background:#2d1111;color:var(--red)"><i class="bi bi-person-x-fill"></i></div><div><div class="stat-label">Unknown Today</div><div class="stat-value" id="stat-unknown">{{ unknown }}</div></div></div>
+    <div class="stat-tile"><div class="stat-icon" style="background:#1f2446;color:#a5b4fc"><i class="bi bi-fingerprint"></i></div><div><div class="stat-label">Face Profiles</div><div class="stat-value" id="stat-profiles">—</div></div></div>
+</div>
+
+<div class="grid-2" style="grid-template-columns:1.45fr 1fr;">
+    <div class="card">
+        <div class="card-header">
+            <span class="flex-center"><span class="dot" style="background:var(--green)"></span> Admin Live Monitor</span>
+            <span class="flex-center">
+                <button class="btn btn-outline" onclick="enableSoundNow()" style="padding:.45rem .75rem"><i class="bi bi-volume-up-fill"></i> Enable Sound</button>
+                <select class="form-control" id="cam-select" onchange="switchCamera(this.value)" style="width:170px;padding:.45rem .6rem"><option value="{{ settings.camera_source }}">Saved Camera</option></select>
+            </span>
+        </div>
+        <div id="geo-banner" class="status-banner" style="margin:1rem"><i class="bi bi-geo-alt pulse"></i> Checking admin location for terminal access...</div>
+        <div class="camera-frame" id="camera-card" style="display:none"><img id="camera-feed-img" src="" alt="Live camera feed"></div>
+        <div style="padding:.85rem 1rem;background:var(--bg-card-alt);border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+            <span class="text-muted"><i class="bi bi-camera-fill"></i> Camera Source: <span id="active-cam-label" class="mono">{{ settings.camera_source }}</span></span>
+            <span class="text-muted"><i class="bi bi-broadcast"></i> Radius: <span class="mono">{{ settings.allowed_radius_m|round|int }}m</span></span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><span class="flex-center"><span class="dot" style="background:var(--accent)"></span> Today’s Activity</span><a href="/logs" class="badge blue">View all</a></div>
+        {% if logs %}
+        <table class="data-table"><tbody>
+            {% for log in logs %}
+            <tr>
+                <td>
+                    <div class="fw-800" style="color:var(--text-primary)">{{ log['name'] }}</div>
+                    <div class="mt-1"><span class="mono text-muted">{{ log['emp_id'] or '-' }}</span> <span class="badge blue">{{ log['department'] }}</span></div>
+                </td>
+                <td style="text-align:right;white-space:nowrap">
+                    {% if log['status'] == 'VERIFIED' %}<span class="badge green"><i class="bi bi-check-circle-fill"></i> VERIFIED</span>{% else %}<span class="badge red"><i class="bi bi-x-circle-fill"></i> UNKNOWN</span>{% endif %}
+                    <div class="mono text-muted mt-1">{{ log['time'] }}</div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody></table>
+        {% else %}
+        <div class="card-body" style="text-align:center;padding:3rem;color:var(--text-muted)"><i class="bi bi-hourglass-split" style="font-size:2.2rem"></i><p>Waiting for today’s first scan...</p></div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid-3 mt-2">
+    <a href="/register" class="card card-body"><h3 style="margin:0 0 .4rem"><i class="bi bi-person-plus-fill" style="color:var(--accent)"></i> Register Employee</h3><div class="text-muted">Capture face profile and employee details.</div></a>
+    <a href="/employees" class="card card-body"><h3 style="margin:0 0 .4rem"><i class="bi bi-people-fill" style="color:var(--green)"></i> Manage Employees</h3><div class="text-muted">Remove registrations and review profiles.</div></a>
+    <a href="/scan" class="card card-body"><h3 style="margin:0 0 .4rem"><i class="bi bi-camera-video-fill" style="color:#a5b4fc"></i> Open Kiosk</h3><div class="text-muted">Employee-facing scan-only screen.</div></a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let activeCam = '{{ settings.camera_source }}';
+function activateCamera(src){document.getElementById('camera-feed-img').src='/video_feed?cam='+encodeURIComponent(src);document.getElementById('camera-card').style.display='block';document.getElementById('active-cam-label').textContent=src;startRecognitionEvents();}
+function switchCamera(src){activeCam=src;activateCamera(src)}
+function loadCameras(){fetch('/list_cameras').then(r=>r.json()).then(cams=>{const sel=document.getElementById('cam-select');const saved='{{ settings.camera_source }}';sel.innerHTML=cams.map(c=>`<option value="${c.index}" ${String(c.index)===saved?'selected':''}>${c.label}</option>`).join('')+`<option value="${saved}" selected>Saved: ${saved}</option>`;});}
+function refreshStats(){fetch('/stats').then(r=>r.json()).then(d=>{statTotal.textContent=d.total;statPresent.textContent=d.present;statUnknown.textContent=d.unknown;statProfiles.textContent=d.profiles;}).catch(()=>{})}
+const statTotal=document.getElementById('stat-total'), statPresent=document.getElementById('stat-present'), statUnknown=document.getElementById('stat-unknown'), statProfiles=document.getElementById('stat-profiles');
+setInterval(refreshStats,8000);refreshStats();loadCameras();
+const banner=document.getElementById('geo-banner');
+if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>{fetch('/verify_location',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lat:pos.coords.latitude,lon:pos.coords.longitude})}).then(r=>r.json()).then(data=>{if(data.status==='success'){banner.className='status-banner success';banner.innerHTML=`<i class="bi bi-geo-alt-fill"></i> ${data.message} Terminal active.`;activateCamera(activeCam);}else{banner.className='status-banner denied';banner.innerHTML=`<i class="bi bi-exclamation-triangle-fill"></i> ${data.message}`;}})},err=>{banner.className='status-banner warning';banner.innerHTML='<i class="bi bi-exclamation-triangle-fill"></i> Location denied. Admin monitor still available for demo.';activateCamera(activeCam);},{enableHighAccuracy:true,timeout:12000});}else{banner.className='status-banner warning';banner.textContent='Geolocation unavailable. Starting camera for demo.';activateCamera(activeCam);}
+</script>
+{% endblock %}
